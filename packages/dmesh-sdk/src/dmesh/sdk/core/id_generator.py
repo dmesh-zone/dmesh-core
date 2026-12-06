@@ -1,4 +1,5 @@
 """Determininstic ID generation interface and default implementations."""
+
 import os
 import uuid
 from typing import Any, Protocol, runtime_checkable
@@ -36,13 +37,13 @@ class DefaultIDGenerator:
 
     def make_dp_id(self, spec: dict[str, Any]) -> uuid.UUID:
         """Generate a deterministic ID for a data product.
-        
+
         Input is a dictionary containing at least 'domain', 'name' and 'version'.
         """
         domain = spec.get("domain", "")
         name = spec.get("name", "")
         version = spec.get("version", "v1.1.0")
-        
+
         if not name:
             return uuid.uuid4()
 

@@ -1,30 +1,31 @@
-import sys
 import asyncio
+import os
+import sys
+
+import typer
+from dmesh.cli.commands.clean import clean
+from dmesh.cli.commands.delete import app as delete_app
+from dmesh.cli.commands.get import app as get_app
+from dmesh.cli.commands.list import app as list_app
+from dmesh.cli.commands.put import app as put_app
+from dmesh.cli.commands.reset import reset
+from dmesh.cli.commands.setup import setup
+from dmesh.cli.commands.teardown import teardown
+from dmesh.cli.commands.testdata import app as testdata_app
+from dmesh.cli.commands.validate import app as validate_app
 from dotenv import load_dotenv
 
 load_dotenv()
 
-if sys.platform == 'win32':
+if sys.platform == "win32":
     # On Windows, psycopg3 (and some other libs) require the SelectorEventLoop
     # instead of the default ProactorEventLoop to run async operations correctly.
     import warnings
+
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", DeprecationWarning)
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
-import typer
-from dmesh.cli.commands.setup import setup
-from dmesh.cli.commands.teardown import teardown
-from dmesh.cli.commands.reset import reset
-from dmesh.cli.commands.put import app as put_app
-from dmesh.cli.commands.get import app as get_app
-from dmesh.cli.commands.list import app as list_app
-from dmesh.cli.commands.delete import app as delete_app
-from dmesh.cli.commands.testdata import app as testdata_app
-from dmesh.cli.commands.clean import clean
-from dmesh.cli.commands.validate import app as validate_app
-
-import os
 CLI_NAME = os.environ.get("DMESH_CLI_NAME", "dmesh")
 app = typer.Typer(name=CLI_NAME, no_args_is_help=True)
 app.command("setup")(setup)
@@ -43,39 +44,47 @@ app.add_typer(delete_app, name="delete")
 def version() -> None:
     """Show the CLI version."""
     import importlib.metadata
+
     v = importlib.metadata.version("dmesh-cli")
     typer.echo(v)
 
 
 def repl() -> None:
     """Launch the interactive REPL."""
+    import os
     import shlex
-    from rich.console import Console
+
     from prompt_toolkit import PromptSession
     from prompt_toolkit.formatted_text import HTML
     from prompt_toolkit.history import FileHistory
-    import os
-    
+    from rich.console import Console
+
     console = Console()
     console.print(f"[bold blue]{CLI_NAME} interactive mode[/bold blue]")
     console.print("Type 'exit' or 'quit' to leave. Type '--help' for commands.")
-    
+
     history_file = os.path.join(os.path.expanduser("~"), ".dmesh_history")
     session = PromptSession(history=FileHistory(history_file))
-    
+
     while True:
         try:
             from dmesh.sdk.config import get_settings
+
             settings = get_settings()
             mode = getattr(settings.sdk, "topology", "docker-postgres")
-                
+
             # We use prompt_toolkit to support command history (up/down arrows)
-            line = session.prompt(HTML(f"<ansigreen><b>{CLI_NAME}</b></ansigreen> <ansigray>({mode})</ansigray><ansigreen><b>&gt;</b></ansigreen> ")).strip()
+            line = session.prompt(
+                HTML(
+                    f"<ansigreen><b>{CLI_NAME}</b></ansigreen> "
+                    f"<ansigray>({mode})</ansigray><ansigreen><b>&gt;</b></ansigreen> "
+                )
+            ).strip()
             if not line:
                 continue
             if line.lower() in ("exit", "quit"):
                 break
-            
+
             args = shlex.split(line)
             try:
                 # standalone_mode=False prevents Typer from calling sys.exit()
@@ -93,7 +102,9 @@ def repl() -> None:
 @app.callback(invoke_without_command=True)
 def main_callback(
     ctx: typer.Context,
-    interactive: bool = typer.Option(False, "--interactive", "-i", help="Launch interactive mode.")
+    interactive: bool = typer.Option(
+        False, "--interactive", "-i", help="Launch interactive mode."
+    ),
 ) -> None:
     """Data Mesh CLI."""
     if interactive:

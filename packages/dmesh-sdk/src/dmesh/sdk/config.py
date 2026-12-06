@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import os
 import sys
 import tomllib
@@ -12,19 +13,26 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
+
 # Deep merge for TOML config
 def _deep_update(base_dict: Dict[str, Any], update_with: Dict[str, Any]):
     for key, value in update_with.items():
-        if isinstance(value, dict) and key in base_dict and isinstance(base_dict[key], dict):
+        if (
+            isinstance(value, dict)
+            and key in base_dict
+            and isinstance(base_dict[key], dict)
+        ):
             _deep_update(base_dict[key], value)
         else:
             base_dict[key] = value
+
 
 class TomlConfigSettingsSource(PydanticBaseSettingsSource):
     """
     A custom settings source that loads configuration from one or more TOML files.
     Loads 'config/base.toml' first, then 'config/{profile}.toml' as an override.
     """
+
     def __init__(self, settings_cls: Type[BaseSettings], profile: str = "development"):
         super().__init__(settings_cls)
         self.profile = profile
@@ -36,7 +44,7 @@ class TomlConfigSettingsSource(PydanticBaseSettingsSource):
     def __call__(self) -> Dict[str, Any]:
         config = {}
         config_dir = Path("config")
-        
+
         # 1. Load base.toml (lowest priority in this source)
         base_path = config_dir / "base.toml"
         if base_path.exists():
@@ -45,7 +53,7 @@ class TomlConfigSettingsSource(PydanticBaseSettingsSource):
                     _deep_update(config, tomllib.load(f))
             except Exception as e:
                 print(f"Error loading base config: {e}")
-        
+
         # 2. Load profile-specific toml (e.g. development.toml, lakebase.toml)
         profile_path = config_dir / f"{self.profile}.toml"
         if profile_path.exists():
@@ -54,8 +62,9 @@ class TomlConfigSettingsSource(PydanticBaseSettingsSource):
                     _deep_update(config, tomllib.load(f))
             except Exception as e:
                 print(f"Error loading profile config '{self.profile}': {e}")
-        
+
         return config
+
 
 class DatabaseSettings(BaseModel):
     host: str = "localhost"
@@ -64,12 +73,14 @@ class DatabaseSettings(BaseModel):
     password: str = "postgres"
     name: str = "postgres"
 
+
 class ApiSettings(BaseModel):
     host: str = "0.0.0.0"
     port: int = 8000
     debug: bool = False
     base_path: str = "dmesh"
     environments: Dict[str, str] = Field(default_factory=dict)
+
 
 class SdkSettings(BaseModel):
     topology: str = "docker-postgres"
@@ -90,15 +101,20 @@ class SdkSettings(BaseModel):
     filesystem_persistency: bool = False
     data_products_filesystem_root: Optional[str] = None
     data_products_filesystem_extra_path: Optional[str] = None
-    custom_validation_data_product_schema: Optional[str] = "examples/custom-validation/schemas/custom-odps-json-schema-v1.1.0.json"
-    custom_validation_properties_path: Optional[str] = "examples/custom-validation/schemas/custom-properties"
+    custom_validation_data_product_schema: Optional[str] = (
+        "examples/custom-validation/schemas/custom-odps-json-schema-v1.1.0.json"
+    )
+    custom_validation_properties_path: Optional[str] = (
+        "examples/custom-validation/schemas/custom-properties"
+    )
+
 
 class Settings(BaseSettings):
     # Field names match the nesting in TOML and env vars
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     api: ApiSettings = Field(default_factory=ApiSettings)
     sdk: SdkSettings = Field(default_factory=SdkSettings)
-    
+
     @property
     def profile(self) -> str:
         return os.getenv("APP_ENV", "development")
@@ -120,14 +136,18 @@ class Settings(BaseSettings):
     ) -> Tuple[PydanticBaseSettingsSource, ...]:
         profile = os.getenv("APP_ENV", "development")
         return (
-            init_settings,      # 1. CLI flags / runtime args (highest priority)
-            env_settings,       # 2. Environment variables
-            dotenv_settings,    # 3 & 4. .env.{profile} and .env files
-            TomlConfigSettingsSource(settings_cls, profile=profile), # 5 & 6. config/{profile}.toml and config/base.toml
+            init_settings,  # 1. CLI flags / runtime args (highest priority)
+            env_settings,  # 2. Environment variables
+            dotenv_settings,  # 3 & 4. .env.{profile} and .env files
+            TomlConfigSettingsSource(
+                settings_cls, profile=profile
+            ),  # 5 & 6. config/{profile}.toml and config/base.toml
             # Code defaults (last / lowest priority, implicitly handled by Pydantic)
         )
 
+
 _settings: Optional[Settings] = None
+
 
 def get_settings(**kwargs) -> Settings:
     """
@@ -145,11 +165,11 @@ def get_settings(**kwargs) -> Settings:
     global _settings
     if _settings is None or kwargs:
         profile = os.getenv("APP_ENV", "development")
-        
+
         # We dynamicallly set env_file list to respect profile priority
         # Pydantic-settings: later files take precedence
         env_files = [".env", f".env.{profile}"]
-        
+
         class RuntimeSettings(Settings):
             model_config = SettingsConfigDict(
                 env_prefix="DMESH_",
@@ -158,17 +178,18 @@ def get_settings(**kwargs) -> Settings:
                 env_file_encoding="utf-8",
                 extra="ignore",
             )
-            
+
         try:
             settings_obj = RuntimeSettings(**kwargs)
-            if not kwargs: # Only cache if it's the default global settings
+            if not kwargs:  # Only cache if it's the default global settings
                 _settings = settings_obj
             return settings_obj
         except ValidationError as e:
             print(f"Invalid configuration:\n{e}")
             sys.exit(1)
-            
+
     return _settings
+
 
 if __name__ == "__main__":
     # Example usage / validation test

@@ -3,11 +3,10 @@
 import time
 
 import httpx
-
+from dmesh.cli.init.container_manager import WS_BASE_PATH
 from dmesh.cli.init.errors import HealthCheckTimeoutError
 from dmesh.cli.init.feedback import Feedback
 
-from dmesh.cli.init.container_manager import WS_BASE_PATH
 WS_HEALTH_URL = f"http://localhost:8000/{WS_BASE_PATH}/health"
 HEALTH_CHECK_TIMEOUT = 30  # seconds
 

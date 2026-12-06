@@ -5,9 +5,6 @@ class DmPutError(Exception):
     """Base exception for dm put errors."""
 
 
-
-
-
 class FileNotFoundError(DmPutError):
     """The ODPS YAML file at the given path does not exist."""
 

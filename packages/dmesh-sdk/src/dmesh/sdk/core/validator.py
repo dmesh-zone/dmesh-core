@@ -1,20 +1,23 @@
+import functools
 import importlib.resources
 import json
 import re
-import copy
-from pathlib import Path
+from datetime import datetime
 from typing import Any
 from uuid import UUID
-from datetime import datetime
-import functools
 
-import jsonschema
-from jsonschema.validators import validator_for
 import requests
+from jsonschema.validators import validator_for
 
 SCHEMA_URLS = {
-    "DataProduct": "https://raw.githubusercontent.com/bitol-io/open-data-product-standard/refs/heads/main/schema/odps-json-schema-{api_version}.json",
-    "DataContract": "https://raw.githubusercontent.com/bitol-io/open-data-contract-standard/refs/heads/main/schema/odcs-json-schema-{api_version}.json",
+    "DataProduct": (
+        "https://raw.githubusercontent.com/bitol-io/open-data-product-standard/"
+        "refs/heads/main/schema/odps-json-schema-{api_version}.json"
+    ),
+    "DataContract": (
+        "https://raw.githubusercontent.com/bitol-io/open-data-contract-standard/"
+        "refs/heads/main/schema/odcs-json-schema-{api_version}.json"
+    ),
 }
 
 SCHEMA_MAP = {
@@ -46,11 +49,11 @@ def _get_validator(kind: str, api_version: str) -> Any:
     # 1. Try local lookup
     local_name_template = SCHEMA_MAP.get(kind, "odps-{api_version}.json")
     local_filename = local_name_template.format(api_version=clean_version)
-    
+
     try:
         pkg_path = importlib.resources.files("dmesh.sdk.schemas")
         schema_file = pkg_path / local_filename
-        
+
         if schema_file.is_file():
             with schema_file.open("r", encoding="utf-8") as f:
                 schema = json.load(f)
@@ -101,7 +104,9 @@ def validate_spec(spec: dict[str, Any]) -> None:
     if not api_version:
         raise ValueError("apiVersion is required for schema validation")
     if not re.match(r"^v\d+\.\d+\.\d+$", api_version):
-        raise ValueError(f"invalid apiVersion input \"{api_version}\" expected format: vX.Y.Z")
+        raise ValueError(
+            f'invalid apiVersion input "{api_version}" expected format: vX.Y.Z'
+        )
 
     if not kind:
         # Heuristic to detect kind if not specified

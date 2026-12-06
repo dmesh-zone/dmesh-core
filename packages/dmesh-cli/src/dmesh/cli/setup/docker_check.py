@@ -1,7 +1,6 @@
 """Docker prerequisite checker for the dm init command."""
 
 import docker
-
 from dmesh.cli.init.errors import DockerNotAvailableError
 from dmesh.cli.init.feedback import Feedback
 

@@ -1,11 +1,13 @@
-from datetime import datetime
-from uuid import UUID
-from typing import List, Optional
-from dmesh.sdk.models import DataProduct, DataContract
-from dmesh.sdk.ports.repository import DataProductRepository, DataContractRepository
 import logging
+from datetime import datetime
+from typing import List, Optional
+from uuid import UUID
+
+from dmesh.sdk.models import DataContract, DataProduct
+from dmesh.sdk.ports.repository import DataContractRepository, DataProductRepository
 
 logger = logging.getLogger(__name__)
+
 
 class AsyncInMemoryDataProductRepository(DataProductRepository):
     def __init__(self):
@@ -25,7 +27,9 @@ class AsyncInMemoryDataProductRepository(DataProductRepository):
         product.updated_at = now
         self.products[product.id] = product
 
-    async def list(self, domain: Optional[str] = None, name: Optional[str] = None) -> List[DataProduct]:
+    async def list(
+        self, domain: Optional[str] = None, name: Optional[str] = None
+    ) -> List[DataProduct]:
         logger.debug(f"list dp domain={domain} name={name}")
         results = list(self.products.values())
         if domain:
@@ -44,6 +48,7 @@ class AsyncInMemoryDataProductRepository(DataProductRepository):
     async def truncate(self) -> None:
         logger.debug("truncate dp")
         self.products.clear()
+
 
 class AsyncInMemoryDataContractRepository(DataContractRepository):
     def __init__(self):

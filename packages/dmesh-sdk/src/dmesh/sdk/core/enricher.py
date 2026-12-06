@@ -1,13 +1,14 @@
 """Enriches an ODPS spec dict before persistence."""
+
 from typing import Any
 
-from dmesh.sdk.core.id_generator import make_dp_id, IDGenerator
+from dmesh.sdk.core.id_generator import IDGenerator, make_dp_id
 
 
 def enrich_dp_spec(
-    spec: dict[str, Any], 
+    spec: dict[str, Any],
     id_generator: IDGenerator | None = None,
-    status_default: str = "draft"
+    status_default: str = "draft",
 ) -> dict[str, Any]:
     """Return a new dict with deterministic id injected and defaults applied.
 
@@ -15,26 +16,26 @@ def enrich_dp_spec(
     Does not mutate the input dict.
     """
     enriched = dict(spec)
-    
+
     # Apply defaults if missing
     enriched.setdefault("apiVersion", "v1.1.0")
     enriched.setdefault("kind", "DataProduct")
     enriched.setdefault("version", "v1")
     enriched.setdefault("status", status_default)
     # Basic enrichment moved to SDK enrichment methods if needed
-    
+
     if id_generator:
         enriched["id"] = str(id_generator.make_dp_id(enriched))
     else:
         enriched["id"] = str(make_dp_id(enriched))
-        
+
     return enriched
 
 
 def enrich_dc_spec(
-    spec: dict[str, Any], 
+    spec: dict[str, Any],
     dp_spec: dict[str, Any] | None = None,
-    status_default: str = "draft"
+    status_default: str = "draft",
 ) -> dict[str, Any]:
     """Return a new DataContract spec with defaults applied.
 

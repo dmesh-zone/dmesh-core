@@ -2,7 +2,6 @@
 
 import docker
 import docker.errors
-
 from dmesh.cli.init.errors import ImageRemoveError
 from dmesh.cli.init.feedback import Feedback
 
@@ -31,10 +30,7 @@ class ImageRemover:
 
     def prune_dangling(self) -> None:
         """Remove all untagged (<none>:<none>) images left behind by builds."""
-        untagged = [
-            img for img in self._client.images.list(all=True)
-            if not img.tags
-        ]
+        untagged = [img for img in self._client.images.list(all=True) if not img.tags]
         for img in untagged:
             try:
                 self._client.images.remove(img.id, force=True)

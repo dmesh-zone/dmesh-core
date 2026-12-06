@@ -5,5 +5,3 @@ customProperties:
 
 outputPorts:
   - name: source_aligned_output
-
-

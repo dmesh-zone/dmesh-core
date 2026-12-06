@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-import typer
+from rich.console import Console
 
 
 class Feedback(Protocol):
@@ -10,8 +10,6 @@ class Feedback(Protocol):
     def success(self, message: str) -> None: ...
     def error(self, message: str) -> None: ...
 
-
-from rich.console import Console
 
 class ConsoleFeedback:
     def __init__(self) -> None:
@@ -22,7 +20,9 @@ class ConsoleFeedback:
         if self.current_status:
             self.current_status.stop()
         # 'dots' is a 6-frame braille spinner, similar to npm
-        self.current_status = self.console.status(f"[blue]{message}[/blue]", spinner="dots")
+        self.current_status = self.console.status(
+            f"[blue]{message}[/blue]", spinner="dots"
+        )
         self.current_status.start()
 
     def success(self, message: str) -> None:
@@ -36,7 +36,6 @@ class ConsoleFeedback:
             self.current_status.stop()
             self.current_status = None
         self.console.print(f"[red]{message}[/red]")
-
 
 
 class CapturingFeedback:

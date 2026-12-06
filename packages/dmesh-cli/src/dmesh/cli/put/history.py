@@ -1,4 +1,5 @@
 """Manages ~/.dm/history.yaml — tracks last created/updated objects."""
+
 from pathlib import Path
 from typing import Optional
 
@@ -11,7 +12,12 @@ def record_dp(dp_id: str, domain: str, name: str, version: str) -> None:
     """Append/update the last data product entry in history."""
     HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
     history = _load()
-    history["last_dp"] = {"id": dp_id, "domain": domain, "name": name, "version": version}
+    history["last_dp"] = {
+        "id": dp_id,
+        "domain": domain,
+        "name": name,
+        "version": version,
+    }
     with HISTORY_PATH.open("w") as f:
         yaml.dump(history, f)
 
@@ -26,7 +32,12 @@ def record_dc(dc_id: str, domain: str, name: str, version: str) -> None:
     """Record the last created/updated data contract."""
     HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
     history = _load()
-    history["last_dc"] = {"id": dc_id, "domain": domain, "name": name, "version": version}
+    history["last_dc"] = {
+        "id": dc_id,
+        "domain": domain,
+        "name": name,
+        "version": version,
+    }
     with HISTORY_PATH.open("w") as f:
         yaml.dump(history, f)
 

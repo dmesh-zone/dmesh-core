@@ -1,8 +1,8 @@
-from .core import DataProduct, DataContract, DataProductValidity
+from .core import DataContract, DataProduct, DataProductValidity
 from .exceptions import (
-    OpenDataMeshError,
-    DataProductValidationError,
     DataContractValidationError,
+    DataProductValidationError,
+    OpenDataMeshError,
 )
 
 __all__ = [

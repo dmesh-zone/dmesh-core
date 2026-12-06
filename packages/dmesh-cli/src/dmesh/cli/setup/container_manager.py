@@ -1,8 +1,9 @@
 """Container lifecycle management for the dm init command."""
 
+import os
+
 import docker
 import docker.errors
-
 from dmesh.cli.setup.errors import ContainerStartError, ImageBuildError, ImagePullError
 from dmesh.cli.setup.feedback import Feedback
 
@@ -20,8 +21,9 @@ DB_ENVIRONMENT = {
     "POSTGRES_PASSWORD": "postgres",
     "POSTGRES_DB": "postgres",
 }
-import os
-WS_BASE_PATH = os.environ.get("WS_BASE_PATH", "dmesh").strip("/")  # default base path — configurable via WS_BASE_PATH env var
+WS_BASE_PATH = os.environ.get("WS_BASE_PATH", "dmesh").strip(
+    "/"
+)  # default base path — configurable via WS_BASE_PATH env var
 
 WS_ENVIRONMENT = {
     "DMESH_DB__HOST": "dmesh-db",
@@ -48,9 +50,7 @@ class ContainerManager:
             try:
                 self.client.networks.create(name, driver="bridge")
             except docker.errors.DockerException as e:
-                raise ContainerStartError(
-                    f"Failed to create network {name}."
-                ) from e
+                raise ContainerStartError(f"Failed to create network {name}.") from e
             self.feedback.success(f"Network {name} created.")
 
     def ensure_running(

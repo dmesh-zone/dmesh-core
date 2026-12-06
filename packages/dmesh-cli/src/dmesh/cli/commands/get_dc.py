@@ -1,11 +1,10 @@
 """dm get dc subcommand — fetch a data contract by id."""
+
 from pathlib import Path
 
 import httpx
 import typer
 import yaml
-
-from dmesh.cli.put.errors import DmPutError
 from dmesh.sdk.config import get_settings
 
 

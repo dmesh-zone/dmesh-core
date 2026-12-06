@@ -11,7 +11,9 @@ from dmesh.cli.teardown.orchestrator import TeardownOrchestrator
 
 
 def teardown(
-    full: bool = typer.Option(False, "--full", help="Also remove Docker images after teardown.")
+    full: bool = typer.Option(
+        False, "--full", help="Also remove Docker images after teardown."
+    )
 ) -> None:
     """Tear down the data mesh environment."""
     feedback = ConsoleFeedback()
@@ -20,6 +22,11 @@ def teardown(
     except DockerNotAvailableError as e:
         feedback.error(str(e))
         raise typer.Exit(code=1)
-    except (ContainerStopError, NetworkRemoveError, ConfigRemoveError, ImageRemoveError) as e:
+    except (
+        ContainerStopError,
+        NetworkRemoveError,
+        ConfigRemoveError,
+        ImageRemoveError,
+    ) as e:
         feedback.error(str(e))
         raise typer.Exit(code=1)

@@ -1,8 +1,8 @@
 """Publishes an ODPS data product spec to the WS layer."""
+
 from typing import Any, Optional
 
 import httpx
-
 from dmesh.cli.put.errors import DpPublishError
 
 DEFAULT_VERSION = "v1.0.0"
@@ -36,7 +36,9 @@ class DpPublisher:
                 url = f"{ws_base_url}/dps"
                 response = httpx.post(url, json=spec, timeout=30)
         except httpx.RequestError as e:
-            raise DpPublishError(f"WS layer is unreachable at {ws_base_url}: {e}") from e
+            raise DpPublishError(
+                f"WS layer is unreachable at {ws_base_url}: {e}"
+            ) from e
 
         if response.status_code in (200, 201):
             body = response.json()
@@ -56,7 +58,9 @@ class DpPublisher:
                 f"Unexpected response from WS layer: HTTP {response.status_code}"
             )
 
-    def _lookup_id(self, ws_base_url: str, domain: str, name: str, version: str) -> Optional[str]:
+    def _lookup_id(
+        self, ws_base_url: str, domain: str, name: str, version: str
+    ) -> Optional[str]:
         """Return the id of an existing data product by domain/name/version, or None."""
         try:
             resp = httpx.get(

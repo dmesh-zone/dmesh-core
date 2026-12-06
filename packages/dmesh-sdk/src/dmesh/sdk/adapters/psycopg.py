@@ -1,3 +1,6 @@
-from dmesh.sdk.persistency.postgres import PostgresDataProductRepository, PostgresDataContractRepository
+from dmesh.sdk.persistency.postgres import (
+    PostgresDataContractRepository,
+    PostgresDataProductRepository,
+)
 
 __all__ = ["PostgresDataProductRepository", "PostgresDataContractRepository"]

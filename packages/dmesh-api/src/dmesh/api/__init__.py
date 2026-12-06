@@ -1,10 +1,10 @@
-import sys
 import asyncio
+import sys
 import warnings
 
 # On Windows, psycopg3 REQUIRES SelectorEventLoop for async operations.
 # ProactorEventLoop (the default since Python 3.8) is NOT supported.
-if sys.platform == 'win32':
+if sys.platform == "win32":
     try:
         # We try to set the policy as early as possible.
         # This will affect any new event loops created.

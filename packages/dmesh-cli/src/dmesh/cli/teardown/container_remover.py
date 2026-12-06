@@ -2,11 +2,9 @@
 
 import docker
 import docker.errors
-from docker.errors import DockerException
-
-from dmesh.cli.init.container_manager import DB_CONTAINER, NETWORK_NAME, WS_CONTAINER
 from dmesh.cli.init.errors import ContainerStopError, NetworkRemoveError
 from dmesh.cli.init.feedback import Feedback
+from docker.errors import DockerException
 
 
 class ContainerRemover:

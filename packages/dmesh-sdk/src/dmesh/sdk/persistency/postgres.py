@@ -1,15 +1,16 @@
 import json
-from typing import List, Optional, Any
-from datetime import datetime
-from uuid import UUID
-from psycopg.rows import dict_row
-from dmesh.sdk.models import DataProduct, DataContract
-from dmesh.sdk.ports.repository import DataProductRepository, DataContractRepository
-
-from pathlib import Path
 import logging
+from datetime import datetime
+from pathlib import Path
+from typing import List, Optional
+from uuid import UUID
+
+from dmesh.sdk.models import DataContract, DataProduct
+from dmesh.sdk.ports.repository import DataContractRepository, DataProductRepository
+from psycopg.rows import dict_row
 
 logger = logging.getLogger(__name__)
+
 
 class DMeshJSONEncoder(json.JSONEncoder):
     def default(self, obj):
@@ -17,9 +18,11 @@ class DMeshJSONEncoder(json.JSONEncoder):
             return str(obj)
         return super().default(obj)
 
+
 class PostgresSchema:
     # Load schema definition dynamically from unified SQL resource file
     CREATE_TABLES = (Path(__file__).parent / "init.sql").read_text(encoding="utf-8")
+
 
 # --- SQL Queries ---
 class DPQueries:
@@ -32,8 +35,11 @@ class DPQueries:
             updated_at = NOW()
         RETURNING created_at, updated_at
     """
-    LIST_BASE = "SELECT id, specification, created_at, updated_at FROM dmesh.data_products"
+    LIST_BASE = (
+        "SELECT id, specification, created_at, updated_at FROM dmesh.data_products"
+    )
     DELETE = "DELETE FROM dmesh.data_products WHERE id = %s RETURNING id"
+
 
 class DCQueries:
     GET = "SELECT id, data_product_id, specification, created_at, updated_at FROM dmesh.data_contracts WHERE id = %s"
@@ -48,6 +54,7 @@ class DCQueries:
     LIST_BASE = "SELECT id, data_product_id, specification, created_at, updated_at FROM dmesh.data_contracts"
     DELETE = "DELETE FROM dmesh.data_contracts WHERE id = %s RETURNING id"
 
+
 # --- Mapping Mixins ---
 class DPMapping:
     def _row_to_dp(self, row: dict) -> DataProduct:
@@ -58,6 +65,7 @@ class DPMapping:
             updated_at=row.get("updated_at"),
         )
 
+
 class DCMapping:
     def _row_to_dc(self, row: dict) -> DataContract:
         return DataContract(
@@ -67,6 +75,7 @@ class DCMapping:
             created_at=row.get("created_at"),
             updated_at=row.get("updated_at"),
         )
+
 
 # --- ASYNC Granular Repositories ---
 class PostgresDataProductRepository(DataProductRepository, DPMapping):
@@ -85,19 +94,31 @@ class PostgresDataProductRepository(DataProductRepository, DPMapping):
         logger.debug(f"save dp {product.id}")
         async with self.pool.connection() as conn:
             async with conn.cursor(row_factory=dict_row) as cur:
-                await cur.execute(DPQueries.SAVE, (product.id, json.dumps(product.specification, cls=DMeshJSONEncoder)))
+                await cur.execute(
+                    DPQueries.SAVE,
+                    (
+                        product.id,
+                        json.dumps(product.specification, cls=DMeshJSONEncoder),
+                    ),
+                )
                 row = await cur.fetchone()
                 if row:
                     product.created_at = row["created_at"]
                     product.updated_at = row["updated_at"]
 
-    async def list(self, domain: Optional[str] = None, name: Optional[str] = None) -> List[DataProduct]:
+    async def list(
+        self, domain: Optional[str] = None, name: Optional[str] = None
+    ) -> List[DataProduct]:
         logger.debug(f"list dp domain={domain} name={name}")
         async with self.pool.connection() as conn:
             async with conn.cursor(row_factory=dict_row) as cur:
                 filters, params = [], []
-                if domain: filters.append("dp_domain = %s"); params.append(domain)
-                if name: filters.append("dp_name = %s"); params.append(name)
+                if domain:
+                    filters.append("dp_domain = %s")
+                    params.append(domain)
+                if name:
+                    filters.append("dp_name = %s")
+                    params.append(name)
                 where = f"WHERE {' AND '.join(filters)}" if filters else ""
                 await cur.execute(f"{DPQueries.LIST_BASE} {where}", params)
                 rows = await cur.fetchall()
@@ -117,6 +138,7 @@ class PostgresDataProductRepository(DataProductRepository, DPMapping):
             async with conn.cursor() as cur:
                 await cur.execute("TRUNCATE dmesh.data_products CASCADE")
 
+
 class PostgresDataContractRepository(DataContractRepository, DCMapping):
     def __init__(self, pool):
         self.pool = pool
@@ -133,7 +155,14 @@ class PostgresDataContractRepository(DataContractRepository, DCMapping):
         logger.debug(f"save dc {contract.id}")
         async with self.pool.connection() as conn:
             async with conn.cursor(row_factory=dict_row) as cur:
-                await cur.execute(DCQueries.SAVE, (contract.id, contract.data_product_id, json.dumps(contract.specification, cls=DMeshJSONEncoder)))
+                await cur.execute(
+                    DCQueries.SAVE,
+                    (
+                        contract.id,
+                        contract.data_product_id,
+                        json.dumps(contract.specification, cls=DMeshJSONEncoder),
+                    ),
+                )
                 row = await cur.fetchone()
                 if row:
                     contract.created_at = row["created_at"]
@@ -144,7 +173,9 @@ class PostgresDataContractRepository(DataContractRepository, DCMapping):
         async with self.pool.connection() as conn:
             async with conn.cursor(row_factory=dict_row) as cur:
                 query, params = DCQueries.LIST_BASE, []
-                if dp_id: query += " WHERE data_product_id = %s"; params.append(dp_id)
+                if dp_id:
+                    query += " WHERE data_product_id = %s"
+                    params.append(dp_id)
                 await cur.execute(query, params)
                 rows = await cur.fetchall()
                 return [self._row_to_dc(row) for row in rows]
