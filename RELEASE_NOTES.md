@@ -4,6 +4,18 @@ All notable changes to the **Data Mesh SDK & CLI** will be documented in this fi
 
 ---
 
+## 🚀 [v0.12.0] - 2026-12-06
+
+### 🧹 Linting & Code Quality
+- **Code Formatting & Linting**: Formatted codebase with `black` and `isort`, and resolved `flake8`, `pylint`, `yamllint`, and Pyrefly type-checking issues across `dmesh-api`, `dmesh-cli`, `dmesh-sdk`, and GitHub Actions workflows.
+- **Linting Strategy & CI**: Added `.flake8`, `.yamllint`, `.agents/rules/linting.md`, and `.github/workflows/lint.yml` to enforce formatting and linting on pushes and pull requests.
+
+### 🛡️ Security & Dependencies
+- **Security Patches**: Upgraded `certifi` (`>=2026.11.20`) and `pyasn1` (`>=0.6.5`) in `uv.lock` to resolve Critical and High severity Snyk vulnerabilities. Added `.snyk` policy ignore rule with impact analysis for `SNYK-PYTHON-HTTPX-23352778`.
+- **GitHub Actions**: Upgraded `astral-sh/setup-uv` from `v5` to `v6` across workflows to resolve Node.js 20 deprecation warnings.
+
+---
+
 ## 🚀 [v0.11.3] - 2026-10-06
 
 ### 🛡️ Security & Dependencies
