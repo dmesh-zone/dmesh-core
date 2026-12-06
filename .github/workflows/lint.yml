@@ -19,16 +19,21 @@ jobs:
           enable-cache: true
 
       - name: Install linters
-        run: uv pip install --system black isort flake8 pylint yamllint
+        run: |
+          uv venv
+          uv pip install black isort flake8 pylint yamllint
 
       - name: Run black
-        run: black --check . --extend-exclude "tests/|packages/dmesh-sdk/.test_venv/|scratch/"
+        run: .venv/bin/black --check . --extend-exclude "tests/|packages/dmesh-sdk/.test_venv/|scratch/"
 
       - name: Run isort
-        run: isort --check-only . --profile black --filter-files --extend-skip tests/ --extend-skip .venv/ --extend-skip packages/dmesh-sdk/.test_venv/ --extend-skip scratch/
+        run: >
+          .venv/bin/isort --check-only . --profile black --filter-files
+          --extend-skip tests/ --extend-skip .venv/
+          --extend-skip packages/dmesh-sdk/.test_venv/ --extend-skip scratch/
 
       - name: Run flake8
-        run: flake8 .
+        run: .venv/bin/flake8 .
 
       - name: Run yamllint
-        run: yamllint .
+        run: .venv/bin/yamllint .
