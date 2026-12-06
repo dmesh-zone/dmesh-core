@@ -1,0 +1,12 @@
+# Snyk (https://snyk.io) policy file
+version: v1.25.0
+ignore:
+  SNYK-PYTHON-HTTPX-23352778:
+    - '*':
+        reason: >-
+          Low risk in dmesh-core: httpx is only used to communicate with
+          configured/trusted internal or Databricks workspace endpoints (CLI,
+          SDK REST persistency, and API discover router), not arbitrary
+          untrusted external URLs. No upstream patch is available for
+          httpx@0.28.1 yet.
+        expires: 2027-03-06T00:00:00.000Z
