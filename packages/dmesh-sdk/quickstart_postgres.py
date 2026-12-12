@@ -17,12 +17,16 @@ async def main():
         dp_spec = {"domain": "finance", "name": "ledger"}
 
         dp = await sdk.put_data_product(dp_spec)
+        assert isinstance(dp, dict)
         stored_dp = await sdk.get_data_product(dp["id"])
+        assert isinstance(stored_dp, dict)
         print(f"Registered Data Product ID: {stored_dp['id']}")
         print(f"Data Product: {stored_dp}")
         dc_spec = {}
         dc = await sdk.put_data_contract(dc_spec, stored_dp["id"])
+        assert isinstance(dc, dict)
         stored_dc = await sdk.get_data_contract(dc["id"])
+        assert isinstance(stored_dc, dict)
         print(f"Registered Data Contract ID: {stored_dc['id']}")
         print(f"Data Contract: {stored_dc}")
 
