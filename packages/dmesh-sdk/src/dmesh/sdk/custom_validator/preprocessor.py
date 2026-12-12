@@ -31,6 +31,10 @@ def preprocess(data, schema_dir="examples/custom-validation/schemas/custom-prope
     if not isinstance(data, (dict, list)):
         return data
 
+    from dmesh.sdk.custom_validator.validator import resolve_schema_path
+
+    schema_dir = resolve_schema_path(schema_dir)
+
     all_custom_props = get_custom_properties(data)
 
     # 1. Build a lookup of insertId -> values from properties ending with '_inserts'

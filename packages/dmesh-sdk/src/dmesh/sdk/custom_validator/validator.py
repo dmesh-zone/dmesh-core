@@ -1,9 +1,11 @@
 import argparse
+import importlib.resources
 import json
 import logging
 import pathlib
 import sys
 import urllib.request
+from pathlib import Path
 
 import jsonschema
 import referencing
@@ -45,15 +47,29 @@ def retrieve_from_filesystem(uri: str):
     raise referencing.exceptions.NoSuchResource(ref=uri)  # type: ignore
 
 
+_SCHEMA_PKG = "dmesh.sdk.custom_validator.schemas"
+
+
+def resolve_schema_path(value: str) -> str:
+    """Resolve a schema path, falling back to packaged resources."""
+    path = Path(value)
+    if path.exists():
+        return str(path)
+    packaged = importlib.resources.files(_SCHEMA_PKG) / path.name
+    if packaged.is_file() or packaged.is_dir():
+        return str(packaged)
+    return str(path)
+
+
 class Validator:
     def __init__(
         self,
         schema_path="examples/custom-validation/schemas/custom-odps-json-schema-v1.1.0.json",
         custom_properties_dir="examples/custom-validation/schemas/custom-properties",
     ):
-        self.schema_path = schema_path
-        self.custom_properties_dir = custom_properties_dir
-        self.schema = load_schema(schema_path)
+        self.schema_path = resolve_schema_path(schema_path)
+        self.custom_properties_dir = resolve_schema_path(custom_properties_dir)
+        self.schema = load_schema(self.schema_path)
         self.schema["$id"] = pathlib.Path(self.schema_path).absolute().as_uri()
         self.registry = referencing.Registry(retrieve=retrieve_from_filesystem)  # type: ignore
 

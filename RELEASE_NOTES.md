@@ -4,6 +4,14 @@ All notable changes to the **Data Mesh SDK & CLI** will be documented in this fi
 
 ---
 
+## 🚀 [v0.13.0] - 2026-12-12
+
+### 📦 Packaging & Custom Validation
+- **Bundled Custom Validation Schemas**: Moved custom ODPS and `custom-properties` JSON schemas into `dmesh.sdk.custom_validator.schemas` so they are packaged with `dmesh-sdk`.
+- **Resource Path Resolution**: Added `resolve_schema_path` using `importlib.resources` in `custom_validator/validator.py` and `custom_validator/preprocessor.py` to fall back to packaged schemas when local paths do not exist.
+
+---
+
 ## 🚀 [v0.12.0] - 2026-12-06
 
 ### 🧹 Linting & Code Quality
