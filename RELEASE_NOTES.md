@@ -10,6 +10,9 @@ All notable changes to the **Data Mesh SDK & CLI** will be documented in this fi
 - **Bundled Custom Validation Schemas**: Moved custom ODPS and `custom-properties` JSON schemas into `dmesh.sdk.custom_validator.schemas` so they are packaged with `dmesh-sdk`.
 - **Resource Path Resolution**: Added `resolve_schema_path` using `importlib.resources` in `custom_validator/validator.py` and `custom_validator/preprocessor.py` to fall back to packaged schemas when local paths do not exist.
 
+### 🛡️ Security & Dependencies
+- **Security Patches**: Upgraded `fastapi` to `>=0.163.2` (`0.168.0`, resolving High severity `SNYK-PYTHON-FASTAPI-23787148`), `certifi` to `2026.11.20`, and `pyasn1` to `0.6.5`.
+
 ---
 
 ## 🚀 [v0.12.0] - 2026-12-06
