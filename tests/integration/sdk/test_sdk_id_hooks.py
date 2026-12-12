@@ -8,45 +8,47 @@ from dmesh.sdk.persistency.factory import RepositoryFactory
 # Fixed namespace for custom test IDs
 CUSTOM_NS = uuid.UUID("12345678-1234-5678-1234-567812345678")
 
-class DottedIDGenerator:
-    """Custom ID generator that returns UUIDs derived from dot concatenation."""
+class SampleIDGenerator:
+    """Custom ID generator matching DefaultIDGenerator but using CUSTOM_NS."""
+
     def make_dp_id(self, spec: dict[str, Any]) -> uuid.UUID:
-        domain = spec.get("domain", "unknown")
-        name = spec.get("name", "unknown")
-        return uuid.uuid5(CUSTOM_NS, f"{domain}.{name}")
+        """Generate a UUIDv5 from ``spec['domain']`` and ``spec['name']``."""
+        domain = spec.get("domain", "")
+        name = spec.get("name", "")
+        return uuid.uuid5(CUSTOM_NS, f"DataProduct/{domain}/{name}")
 
     def make_dc_id(self, spec: dict[str, Any]) -> uuid.UUID:
         custom_props = spec.get("customProperties", [])
-        dp_id = "unknown"
+        dp_id = ""
         if isinstance(custom_props, list):
             for p in custom_props:
-                if isinstance(p, dict):
-                    prop_name = p.get("property")
-                    if prop_name == "domainDataProductId":
-                        dp_id = str(p.get("value", "unknown"))
-                        break
-                    elif prop_name == "dataProductId" and dp_id == "unknown":
-                        dp_id = str(p.get("value", "unknown"))
-        return uuid.uuid5(CUSTOM_NS, f"{dp_id}")
+                if isinstance(p, dict) and p.get("property") == "dataProductId":
+                    dp_id = str(p.get("value", ""))
+                    break
+        name = str(spec.get("name", ""))
+        return uuid.uuid5(CUSTOM_NS, f"DataContract/{dp_id}/{name}")
 
     def make_dua_id(self, spec: dict[str, Any]) -> uuid.UUID:
-        provider_id = spec.get("provider", {}).get("dataProductId", "unknown")
-        consumer_id = spec.get("consumer", {}).get("dataProductId", "unknown")
-        return uuid.uuid5(CUSTOM_NS, f"{provider_id}->{consumer_id}")
+        provider_id = spec.get("provider", {}).get("dataProductId", "")
+        consumer_id = spec.get("consumer", {}).get("dataProductId", "")
+        start_date = spec.get("startDate", "")
+        return uuid.uuid5(
+            CUSTOM_NS, f"DataUsageAgreement/{provider_id}/{consumer_id}/{start_date}"
+        )
 
 
 
 @pytest.mark.asyncio
 async def test_custom_id_generator_hook(factory):
     # 1. Create SDK with custom generator
-    sdk = AsyncSDK(factory, id_generator=DottedIDGenerator())
+    sdk = AsyncSDK(factory, id_generator=SampleIDGenerator())
     
     # 2. Create Data Product
     dp_spec = {"domain": "finance", "name": "ledger"}
     dp = await sdk.put_data_product(dp_spec)
     
-    # Verify custom ID (uuid5 derived from domain.name)
-    assert dp["id"] == str(uuid.uuid5(CUSTOM_NS, "finance.ledger"))
+    # Verify custom ID (uuid5 derived from DataProduct/{domain}/{name})
+    assert dp["id"] == str(uuid.uuid5(CUSTOM_NS, "DataProduct/finance/ledger"))
     
     # 3. Create Data Contract
     # We explicitly provide domainDataProductId to verify the generator uses it
@@ -56,8 +58,8 @@ async def test_custom_id_generator_hook(factory):
     }
     dc = await sdk.put_data_contract(dc_spec, dp_id=dp["id"])
     
-    # Verify custom ID (uuid5 derived from domainDataProductId)
-    assert dc["id"] == str(uuid.uuid5(CUSTOM_NS, "ledger-v1"))
+    # Verify custom ID (uuid5 derived from DataContract/{dp_id}/{name})
+    assert dc["id"] == str(uuid.uuid5(CUSTOM_NS, f"DataContract/{dp['id']}/"))
 
 class CustomDPOnlyGenerator(DefaultIDGenerator):
     """Overrides only DP ID generation, uses default for DC."""
@@ -98,7 +100,7 @@ async def test_contract_id_generator_override(factory):
 @pytest.mark.asyncio
 async def test_dua_id_generator_hook(factory):
     # 1. Create SDK with custom generator
-    sdk = AsyncSDK(factory, id_generator=DottedIDGenerator())
+    sdk = AsyncSDK(factory, id_generator=SampleIDGenerator())
     
     # 2. Prepare scenario for DUA expansion
     consumer_uuid = "00000000-0000-0000-0000-0000000000c1"
@@ -112,5 +114,7 @@ async def test_dua_id_generator_hook(factory):
     # Verify DUA has custom ID
     duas = [r for r in results if "dataUsageAgreementSpecification" in r]
     assert len(duas) == 1
-    expected_dua_id = uuid.uuid5(CUSTOM_NS, f"{provider_dp['id']}->{consumer_uuid}")
+    expected_dua_id = uuid.uuid5(
+        CUSTOM_NS, f"DataUsageAgreement/{provider_dp['id']}/{consumer_uuid}/"
+    )
     assert duas[0]["id"] == str(expected_dua_id)

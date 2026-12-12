@@ -10,6 +10,7 @@ classDiagram
     finance --> 360_finance_application: owns
     %% SOURCE ALIGNED DATA PRODUCT
     sap_fi --> accounting_document_line_items : exposes
+    sap_fi --> general_ledger_accounts : exposes
     class sap_fi{
         <<data-product>>
         dataProductBusinessName : SAP FI
@@ -23,8 +24,14 @@ classDiagram
         client_id : string
         amount : number
     }
+    class general_ledger_accounts{
+        <<data-contract-schema>>
+        account_id : string
+        account_name : string
+    }
     %% CURATED DATA PRODUCT
     account_receivables_ledger --> customer_open_items : exposes
+    account_receivables_ledger --> customer_payments : exposes
     class account_receivables_ledger{
         <<data-product>>
         dataProductBusinessName : Account Receivables Ledger
@@ -38,6 +45,12 @@ classDiagram
         invoice_date : date
         debit_amount : number
         credit_amount : number
+    }
+    class customer_payments {
+        <<data-contract-schema>>
+        payment_id : string
+        payment_date : date
+        amount : number
     }
     %% CONSUMER ALIGNED DATA PRODUCT
     360_finance --> financial_overview_report : exposes

@@ -8,7 +8,7 @@ from typing import Any, Protocol, runtime_checkable
 _NAMESPACE = uuid.UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")  # NAMESPACE_DNS
 
 DEFAULT_DP_SCHEME = "DataProduct/{domain}/{name}"
-DEFAULT_DC_SCHEME = "DataContract/{dp_id}/{dc_index}"
+DEFAULT_DC_SCHEME = "DataContract/{dp_id}/{name}"
 DEFAULT_DUA_SCHEME = "DataUsageAgreement/{provider_id}/{consumer_id}/{start_date}"
 
 
@@ -58,9 +58,10 @@ class DefaultIDGenerator:
         """Generate a deterministic ID for a data contract.
 
         Input is a dictionary containing parent information via customProperties.dataProductId
-        and an internal '_dc_index' representing the sequence of contracts for the product
-        (0-based: first DC gets index 0).
+        and dc.name (which is expected to contain <outputPort.name>_<outputPort.version>).
         """
+        # TODO: Consider not using the data product as key as in future a data
+        # contract may be in multiple data products
         custom_props = spec.get("customProperties", [])
         dp_id = ""
         if isinstance(custom_props, list):
@@ -69,16 +70,16 @@ class DefaultIDGenerator:
                     dp_id = str(p.get("value", ""))
                     break
 
-        dc_index = spec.get("_dc_index", 0)
+        name = str(spec.get("name", ""))
 
         scheme = self._scheme("DC_ID_SCHEME", DEFAULT_DC_SCHEME)
         try:
             key = scheme.format(
                 dp_id=dp_id,
-                dc_index=dc_index,
+                name=name,
             )
         except KeyError:
-            key = f"DataContract/{dp_id}/{dc_index}"
+            key = f"DataContract/{dp_id}/{name}"
         return uuid.uuid5(_NAMESPACE, key)
 
     def make_dua_id(self, spec: dict[str, Any]) -> uuid.UUID:

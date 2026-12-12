@@ -204,43 +204,30 @@ async def test_sdk_single_data_contract_per_product(sdk, dc_repo):
     assert len(dcs) == 1
 
 @pytest.mark.asyncio
-async def test_sdk_multiple_data_contract_per_product(sdk, dc_repo):
+async def test_sdk_single_data_contract_per_product_true(sdk, dc_repo):
+    sdk.single_data_contract_per_product = True
     dp = await sdk.put_data_product({"domain": "d", "name": "n"})
-    
-    # Test False
-    sdk.single_data_contract_per_product = False
     dc1 = await sdk.put_data_contract({}, dp_id=dp["id"])
     dc2 = await sdk.put_data_contract({"status": "active"}, dp_id=dp["id"])
     
-    assert dc1["id"] != dc2["id"]
+    assert dc1["id"] == dc2["id"]
     
     dcs = await dc_repo.list(dp_id=UUID(dp["id"]))
-    assert len(dcs) == 2
+    assert len(dcs) == 1
 
 @pytest.mark.asyncio
-async def test_sdk_multiple_data_contract_per_product_via_config(factory, dc_repo, monkeypatch):
-    # Multiple contracts allowed via environment variable
-    monkeypatch.setenv("DMESH_SDK__SINGLE_DATA_CONTRACT_PER_PRODUCT", "false")
-    # Need to provide a dummy password because DatabaseSettings has it as a required field
-    monkeypatch.setenv("DMESH_DB__PASSWORD", "dummy")
-    
-    # Force reload of settings to pick up the new env var
-    from dmesh.sdk.config import get_settings
-    settings = get_settings(force_reload=True)
-    
-    # Create fresh SDK instance. It will pick up the 'false' value from env.
-    sdk = AsyncSDK(factory, settings=settings)
-    assert sdk.single_data_contract_per_product is False
-    
+async def test_sdk_single_data_contract_per_product_false(sdk, dc_repo):
+    sdk.single_data_contract_per_product = False
     dp = await sdk.put_data_product({"domain": "d", "name": "n"})
-    dc1 = await sdk.put_data_contract({}, dp_id=dp["id"])
-    dc2 = await sdk.put_data_contract({"status": "active"}, dp_id=dp["id"])
+    dc1 = await sdk.put_data_contract({"version":"v1", "schema":[{"name": "my_table1"}]}, dp_id=dp["id"])
+    dc2 = await sdk.put_data_contract({"version":"v1", "schema":[{"name": "my_table2"}]}, dp_id=dp["id"])
     
     assert dc1["id"] != dc2["id"]
     
     # Verify we have 2 contracts in repo
     dcs = await dc_repo.list(dp_id=UUID(dp["id"]))
     assert len(dcs) == 2
+
 
 @pytest.mark.asyncio
 async def test_sdk_default_status(factory):

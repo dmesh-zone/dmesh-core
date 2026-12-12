@@ -241,6 +241,18 @@ class AsyncSDK:
                 status_default=self.data_contract_status_default,
             )
 
+            if self.single_data_contract_per_product and not enriched_dc.get("name"):
+                schema = enriched_dc.get("schema")
+                version = enriched_dc.get("version")
+                if (
+                    isinstance(schema, list)
+                    and len(schema) >= 1
+                    and isinstance(schema[0], dict)
+                    and schema[0].get("name")
+                    and version
+                ):
+                    enriched_dc["name"] = f"{schema[0]['name']}_{version}"
+
             if (
                 self.auto_data_product_id_in_data_contract
                 and dp_spec
@@ -705,7 +717,25 @@ class AsyncSDK:
         if not any(p.get("property") == "dataProductId" for p in existing_cp):
             existing_cp = existing_cp + [{"property": "dataProductId", "value": dp_id}]
 
-        id_spec = {**spec, "customProperties": existing_cp, "_dc_index": dc_index}
+        dc_name = spec.get("name")
+        if not dc_name:
+            schema = spec.get("schema")
+            version = spec.get("version")
+            if (
+                isinstance(schema, list)
+                and len(schema) >= 1
+                and isinstance(schema[0], dict)
+                and schema[0].get("name")
+                and version
+            ):
+                dc_name = f"{schema[0]['name']}_{version}"
+
+        id_spec = {
+            **spec,
+            **({"name": dc_name} if dc_name else {}),
+            "customProperties": existing_cp,
+            "_dc_index": dc_index,
+        }
         dc_id = self.id_generator.make_dc_id(id_spec)
 
         enriched_dc = self._prepare_dc_spec(

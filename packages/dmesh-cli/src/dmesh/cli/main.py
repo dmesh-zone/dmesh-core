@@ -4,6 +4,7 @@ import sys
 
 import typer
 from dmesh.cli.commands.clean import clean
+from dmesh.cli.commands.config import app as config_app
 from dmesh.cli.commands.delete import app as delete_app
 from dmesh.cli.commands.get import app as get_app
 from dmesh.cli.commands.list import app as list_app
@@ -38,6 +39,7 @@ app.add_typer(put_app, name="put")
 app.add_typer(get_app, name="get")
 app.add_typer(list_app, name="list")
 app.add_typer(delete_app, name="delete")
+app.add_typer(config_app, name="config")
 
 
 @app.command("version")

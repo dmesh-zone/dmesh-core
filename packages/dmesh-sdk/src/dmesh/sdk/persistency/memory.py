@@ -72,7 +72,7 @@ class AsyncInMemoryDataContractRepository(DataContractRepository):
         logger.debug(f"list dc dp_id={dp_id}")
         results = list(self.contracts.values())
         if dp_id:
-            results = [c for c in results if c.data_product_id == dp_id]
+            results = [c for c in results if str(c.data_product_id) == str(dp_id)]
         return results
 
     async def delete(self, id: UUID) -> bool:

@@ -262,14 +262,35 @@ async def _generate_testdata(spec: str, lean: bool = False):
                 )
 
                 dc_tasks = []
-                if not lean:
-                    for schema_name in info["schemas"]:
-                        s_info = schemas_info.get(schema_name)
-                        if not s_info:
+                if not lean and info["schemas"]:
+                    schemas_to_build = (
+                        [[s] for s in info["schemas"]]
+                        if not sdk.single_data_contract_per_product
+                        else [info["schemas"]]
+                    )
+                    for schema_group in schemas_to_build:
+                        schema_entries = [
+                            {
+                                "name": s_name,
+                                "physicalName": s_name,
+                                "physicalType": "table",
+                                "properties": [
+                                    {
+                                        "name": p["name"],
+                                        "logicalType": p["type"],
+                                        "physicalType": p["type"],
+                                    }
+                                    for p in schemas_info[s_name]["properties"]
+                                ],
+                            }
+                            for s_name in schema_group
+                            if s_name in schemas_info
+                        ]
+                        if not schema_entries:
                             continue
 
                         typer.echo(
-                            f"  Creating Data Contract for schema: {schema_name}"
+                            f"  Creating Data Contract for schema: {', '.join(s['name'] for s in schema_entries)}"
                         )
                         dc_spec = {
                             "version": "v1",
@@ -299,21 +320,7 @@ async def _generate_testdata(spec: str, lean: bool = False):
                                     "description": "Data Engineer role",
                                 },
                             ],
-                            "schema": [
-                                {
-                                    "name": schema_name,
-                                    "physicalName": schema_name,
-                                    "physicalType": "table",
-                                    "properties": [
-                                        {
-                                            "name": p["name"],
-                                            "logicalType": p["type"],
-                                            "physicalType": p["type"],
-                                        }
-                                        for p in s_info["properties"]
-                                    ],
-                                }
-                            ],
+                            "schema": schema_entries,
                         }
                         dc_tasks.append(sdk.put_data_contract(dc_spec, dp_id=dp_id_str))
 

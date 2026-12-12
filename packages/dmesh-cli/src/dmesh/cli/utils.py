@@ -35,4 +35,4 @@ def get_service() -> AsyncSDK:
         typer.echo(f"🗄️ Using Database Backend ({db_type})")
 
     factory = RepositoryFactory().create_from_settings(settings, db_type=db_type)
-    return AsyncSDK(factory)
+    return AsyncSDK(factory, settings=settings)

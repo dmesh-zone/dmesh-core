@@ -105,6 +105,7 @@ async def _list_dcs(domain: Optional[str], dp_name: Optional[str]):
             typer.echo("No data contracts found.")
             return
 
+        single_dc = getattr(service, "single_data_contract_per_product", True)
         col_w = {
             "dc_id": 36,
             "dp_id": 36,
@@ -112,6 +113,8 @@ async def _list_dcs(domain: Optional[str], dp_name: Optional[str]):
             "version": 12,
             "status": 12,
             "name": 30,
+            "dc_version": 12,
+            "dc_schema_name": 30,
         }
         header = (
             f"{'DC_ID':<{col_w['dc_id']}}  "
@@ -121,6 +124,11 @@ async def _list_dcs(domain: Optional[str], dp_name: Optional[str]):
             f"{'DP_STATUS':<{col_w['status']}}  "
             f"{'DP_NAME':<{col_w['name']}}"
         )
+        if not single_dc:
+            header += (
+                f"  {'DC_SCHEMA_NAME':<{col_w['dc_schema_name']}}"
+                f"  {'DC_VERSION':<{col_w['dc_version']}}"
+            )
         typer.echo(header)
         typer.echo("-" * len(header))
         for dc in all_dcs:
@@ -147,7 +155,7 @@ async def _list_dcs(domain: Optional[str], dp_name: Optional[str]):
                 dp_name = "unknown"
                 dp_version = "v1.0.0"
 
-            typer.echo(
+            row = (
                 f"{str(dc_id):<{col_w['dc_id']}}  "
                 f"{str(dc_dp_id):<{col_w['dp_id']}}  "
                 f"{str(dp_domain):<{col_w['domain']}}  "
@@ -155,6 +163,22 @@ async def _list_dcs(domain: Optional[str], dp_name: Optional[str]):
                 f"{'ACTIVE':<{col_w['status']}}  "
                 f"{str(dp_name):<{col_w['name']}}"
             )
+            if not single_dc:
+                dc_spec = dc if isinstance(dc, dict) else dc.specification
+                dc_version = dc_spec.get("version", "")
+                schema_list = dc_spec.get("schema", [])
+                dc_schema_name = (
+                    schema_list[0].get("name", "")
+                    if isinstance(schema_list, list)
+                    and schema_list
+                    and isinstance(schema_list[0], dict)
+                    else ""
+                )
+                row += (
+                    f"  {str(dc_schema_name):<{col_w['dc_schema_name']}}"
+                    f"  {str(dc_version):<{col_w['dc_version']}}"
+                )
+            typer.echo(row)
 
 
 @app.command("dcs")
