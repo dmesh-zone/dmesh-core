@@ -26,12 +26,12 @@ def _get_async_mock_service():
 @patch('dmesh.cli.commands.put.get_service')
 @patch('dmesh.cli.utils.get_service')
 def test_cli_lifecycle(
-    tmp_path,
     mock_utils_get_service,
     mock_put_get_service,
     mock_list_get_service,
     mock_get_get_service,
     mock_delete_get_service,
+    tmp_path,
 ):
     # Setup all mocks to return the async context manager
     mock_utils_get_service.return_value = test_service
