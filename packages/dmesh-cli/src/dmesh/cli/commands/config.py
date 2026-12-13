@@ -4,6 +4,7 @@ import json
 import os
 from typing import Any
 
+import httpx
 import typer
 from dmesh.sdk.config import get_settings
 from rich.console import Console
@@ -61,6 +62,26 @@ def get_config() -> None:
         _console.print(f"{idx}. {key} = {_format_value(value)}")
 
 
+def push_config_to_api(settings: Any = None) -> bool:
+    """Push active API and SDK config to the running Docker API server."""
+    if settings is None:
+        settings = get_settings()
+    if getattr(settings.sdk, "topology", "") != "docker-postgres":
+        return False
+
+    base_path = getattr(settings.api, "base_path", "dmesh").strip("/")
+    url = f"http://localhost:8000/{base_path}/admin/config"
+    payload = {
+        "api": {"environments": dict(getattr(settings.api, "environments", {}))},
+        "sdk": settings.sdk.model_dump(),
+    }
+    try:
+        resp = httpx.post(url, json=payload, timeout=5.0)
+        return resp.status_code == 200
+    except Exception:
+        return False
+
+
 @app.command("set")
 def set_config(
     key: str = typer.Argument(
@@ -99,6 +120,27 @@ def set_config(
     setattr(section, field_name, coerced)
     os.environ[f"DMESH_{section_name.upper()}__{field_name.upper()}"] = value
     typer.echo(f"Set {target_key} = {coerced}")
+    push_config_to_api(settings)
+
+
+def push_config_to_api(settings: Any = None) -> bool:
+    """Push active API and SDK config to the running Docker API server."""
+    if settings is None:
+        settings = get_settings()
+    if getattr(settings.sdk, "topology", "") != "docker-postgres":
+        return False
+
+    base_path = getattr(settings.api, "base_path", "dmesh").strip("/")
+    url = f"http://localhost:8000/{base_path}/admin/config"
+    payload = {
+        "api": {"environments": dict(getattr(settings.api, "environments", {}))},
+        "sdk": settings.sdk.model_dump(),
+    }
+    try:
+        resp = httpx.post(url, json=payload, timeout=5.0)
+        return resp.status_code == 200
+    except Exception:
+        return False
 
 
 @app.command("set")
@@ -134,3 +176,4 @@ def set_config(
     setattr(section, field_name, coerced)
     os.environ[f"DMESH_{section_name.upper()}__{field_name.upper()}"] = value
     typer.echo(f"Set {target_key} = {coerced}")
+    push_config_to_api(settings)

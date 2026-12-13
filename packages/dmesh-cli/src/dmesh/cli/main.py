@@ -65,6 +65,10 @@ def repl() -> None:
     console.print(f"[bold blue]{CLI_NAME} interactive mode[/bold blue]")
     console.print("Type 'exit' or 'quit' to leave. Type '--help' for commands.")
 
+    from dmesh.cli.commands.config import push_config_to_api
+
+    push_config_to_api()
+
     history_file = os.path.join(os.path.expanduser("~"), ".dmesh_history")
     session = PromptSession(history=FileHistory(history_file))
 

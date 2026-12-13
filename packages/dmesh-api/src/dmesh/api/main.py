@@ -87,6 +87,19 @@ def create_app() -> FastAPI:
     app.include_router(dcs.router, prefix=f"/{_BASE}")
     app.include_router(discover_router, prefix=f"/{_BASE}")
 
+    @app.post(f"/{_BASE}/admin/config", include_in_schema=False)
+    async def update_runtime_config(payload: dict):
+        from dmesh.sdk.config import get_settings
+
+        settings = get_settings()
+        for section_name in ("api", "sdk"):
+            if section_name in payload and isinstance(payload[section_name], dict):
+                section = getattr(settings, section_name)
+                for key, val in payload[section_name].items():
+                    if hasattr(section, key):
+                        setattr(section, key, val)
+        return {"status": "updated"}
+
     @app.get(f"/{_BASE}/health")
     async def health():
         factory = get_factory()

@@ -205,16 +205,7 @@ class AsyncSDK:
             return
 
         # Predict contract ID
-        predicted_dc_id = None
-        if self.single_data_contract_per_product:
-            id_spec = {
-                "customProperties": [
-                    {"property": "dataProductId", "value": spec.get("id")}
-                ],
-                "_dc_index": 0,
-            }
-            predicted_dc_id = str(self.id_generator.make_dc_id(id_spec))
-
+        shared_dc_id = None
         for port in spec["outputPorts"]:
             if not isinstance(port, dict):
                 continue
@@ -224,8 +215,24 @@ class AsyncSDK:
                 port["version"] = "v1"
 
             # contractId enrichment
-            if predicted_dc_id and "contractId" not in port:
-                port["contractId"] = predicted_dc_id
+            if "contractId" not in port:
+                port_name = port.get("name", "")
+                port_version = port["version"]
+                dc_name = f"{port_name}_{port_version}" if port_name else ""
+                id_spec = {
+                    **({"name": dc_name} if dc_name else {}),
+                    "customProperties": [
+                        {"property": "dataProductId", "value": spec.get("id")}
+                    ],
+                    "_dc_index": 0,
+                }
+                predicted = str(self.id_generator.make_dc_id(id_spec))
+                if self.single_data_contract_per_product:
+                    if shared_dc_id is None:
+                        shared_dc_id = predicted
+                    port["contractId"] = shared_dc_id
+                else:
+                    port["contractId"] = predicted
 
     def _prepare_dc_spec(
         self,

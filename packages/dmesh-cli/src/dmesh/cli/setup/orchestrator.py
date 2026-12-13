@@ -218,6 +218,11 @@ class SetupOrchestrator:
             print(
                 " [CLI + SDK (filesystem persistency: true)] ---> [Local Filesystem] "
             )
+
+        if topology == "docker-postgres":
+            from dmesh.cli.commands.config import push_config_to_api
+
+            push_config_to_api()
         print("-----------------------------\n")
 
         # Invalidate cached settings so subsequent commands in the same REPL session reload the new config
