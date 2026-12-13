@@ -26,6 +26,7 @@ def _get_async_mock_service():
 @patch('dmesh.cli.commands.put.get_service')
 @patch('dmesh.cli.utils.get_service')
 def test_cli_lifecycle(
+    tmp_path,
     mock_utils_get_service,
     mock_put_get_service,
     mock_list_get_service,
@@ -44,7 +45,7 @@ def test_cli_lifecycle(
     assert "Data mesh initialised and ready" in result.stdout
     
     # 2. Put DP
-    spec_path = "test_dp.yaml"
+    spec_path = str(tmp_path / "test_dp.yaml")
     with open(spec_path, "w") as f:
         f.write("""
 apiVersion: v1.0.0

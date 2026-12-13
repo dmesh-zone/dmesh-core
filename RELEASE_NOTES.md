@@ -4,6 +4,21 @@ All notable changes to the **Data Mesh SDK & CLI** will be documented in this fi
 
 ---
 
+## 🚀 [v0.14.0] - 2026-12-13
+
+### ✨ Features & Enhancements
+- **Data Contract ID & Output Port Alignment**: Updated `DefaultIDGenerator.make_dc_id` to derive IDs from `DataContract/{dp_id}/{name}` (synthesizing `<schema.name>_<version>` when `name` is omitted) and updated `enrich_data_product_spec` so `outputPorts[*].contractId` matches actual Data Contract IDs in both `single_data_contract_per_product=True` and `False` modes.
+- **CLI Configuration Management (`dmesh config`)**: Added `dmesh config get` (with type-aware highlighting and quoted strings) and `dmesh config set <key|number> <value>`.
+- **Runtime API Config Sync**: Added `POST /{base_path}/admin/config` on `dmesh-api` and automatic config pushing from the CLI (`config set`, interactive startup, and `setup -t docker-postgres`) so `api.environments` and `sdk` settings propagate to the Docker API container.
+- **CLI `testdata` & `list dcs`**: Updated `testdata` to create one Data Contract per schema when `single_data_contract_per_product=False` and one combined Data Contract when `True`; updated `list dcs` to display `DC_SCHEMA_NAME` and `DC_VERSION` when `single_data_contract_per_product=False`.
+
+### 🐛 Bug Fixes
+- **CLI `get_service()`**: Passed `settings=settings` to `AsyncSDK(factory, settings=settings)` in `dmesh.cli.utils.get_service()` so runtime config overrides take effect.
+- **In-Memory DC Listing**: Fixed `InMemoryDataContractRepository.list(dp_id=...)` to compare `str(c.data_product_id) == str(dp_id)`.
+- **SDK `enrich_data_contract`**: Added `None`/`dict` guard in `enrich_data_contract` paths.
+
+---
+
 ## 🚀 [v0.13.0] - 2026-12-12
 
 ### 📦 Packaging & Custom Validation
