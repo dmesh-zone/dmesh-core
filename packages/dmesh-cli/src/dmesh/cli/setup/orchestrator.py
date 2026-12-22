@@ -222,7 +222,7 @@ class SetupOrchestrator:
         if topology == "docker-postgres":
             from dmesh.cli.commands.config import push_config_to_api
 
-            push_config_to_api()
+            push_config_to_api(retries=10, delay=0.5)
         print("-----------------------------\n")
 
         # Invalidate cached settings so subsequent commands in the same REPL session reload the new config

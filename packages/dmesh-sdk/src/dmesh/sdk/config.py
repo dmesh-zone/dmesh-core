@@ -72,6 +72,7 @@ class DatabaseSettings(BaseModel):
     user: str = "postgres"
     password: str = "postgres"
     name: str = "postgres"
+    schema_name: str = "dmesh"
 
 
 class ApiSettings(BaseModel):

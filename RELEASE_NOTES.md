@@ -4,6 +4,21 @@ All notable changes to the **Data Mesh SDK & CLI** will be documented in this fi
 
 ---
 
+## 🚀 [v0.15.0] - 2026-12-22
+
+### ✨ Features & Enhancements
+- **Discovery `HEAD` & `ETag` Caching Support**: Added `HEAD` request support and deterministic SHA-256 `ETag` + `Content-Length` headers to `/dmesh/discover` and `/dmesh/discover-multi-environment`, and exposed `ETag` via CORS (`Access-Control-Expose-Headers: ETag`) for browser caching (e.g., `dmesh-studio` IndexedDB).
+- **Configurable PostgreSQL Schema Name**: Added `db.schema_name` (default `"dmesh"`, configurable via `DMESH_DB__SCHEMA_NAME` or `[db]` TOML) with safe SQL identifier validation (`validate_schema_name`), parameterized `PostgresSchema.create_tables_sql(schema_name)`, and explicit schema-qualified queries across `PostgresDataProductRepository` and `PostgresDataContractRepository`.
+
+### 🐛 Bug Fixes
+- **CLI API Config Push Retry**: Added retry/backoff (`retries=10, delay=0.5`) to `push_config_to_api()` after `setup -t docker-postgres` so config sync waits for the restarted API container to become ready.
+- **Tests & CI**: Fixed `tmp_path` fixture ordering in `test_cli_lifecycle.py` and excluded `tests/integration/cli` from GitHub Actions in `.github/workflows/tests.yml`.
+
+### 🛡️ Security & Dependencies
+- **Security Patch**: Upgraded `starlette` to `1.11.2` (`fastapi` to `0.168.4`) to resolve High severity vulnerabilities `SNYK-PYTHON-STARLETTE-24583851` and `SNYK-PYTHON-STARLETTE-24633707` (Allocation of Resources Without Limits or Throttling).
+
+---
+
 ## 🚀 [v0.14.0] - 2026-12-13
 
 ### ✨ Features & Enhancements

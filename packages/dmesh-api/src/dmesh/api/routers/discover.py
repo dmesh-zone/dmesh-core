@@ -1,17 +1,33 @@
 import asyncio
+import hashlib
+import json
+from typing import Any
 
 import httpx
 from dmesh.api.dependencies import get_dc_repo, get_dp_repo
 from dmesh.sdk import discover
 from dmesh.sdk.config import get_settings
 from dmesh.sdk.ports.repository import DataContractRepository, DataProductRepository
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 discover_router = APIRouter(tags=["Discovery"])
 
 
-@discover_router.get("/discover")
+def _etag_response(data: Any, request: Request) -> Response:
+    body = json.dumps(data, separators=(",", ":"), sort_keys=True, default=str).encode(
+        "utf-8"
+    )
+    etag = f'"{hashlib.sha256(body).hexdigest()}"'
+    return Response(
+        content=b"" if request.method == "HEAD" else body,
+        media_type="application/json",
+        headers={"ETag": etag, "Content-Length": str(len(body))},
+    )
+
+
+@discover_router.api_route("/discover", methods=["GET", "HEAD"])
 async def get_discover(
+    request: Request,
     domain: str = Query(None),
     name: str = Query(None),
     dp_id: str = Query(None),
@@ -22,14 +38,18 @@ async def get_discover(
     Discover Data Products and their associated Data Contracts.
     Can filter by domain and name, or by a specific Data Product ID.
     """
-    return await discover(
+    data = await discover(
         dp_repo=dp_repo, dc_repo=dc_repo, domain=domain, name=name, dp_id=dp_id
     )
+    return _etag_response(data, request)
 
 
-@discover_router.get("/discover-multi-environment")
+@discover_router.api_route("/discover-multi-environment", methods=["GET", "HEAD"])
 async def get_discover_multi_environment(
-    domain: str = Query(None), name: str = Query(None), dp_id: str = Query(None)
+    request: Request,
+    domain: str = Query(None),
+    name: str = Query(None),
+    dp_id: str = Query(None),
 ):
     """
     Discover Data Products and their associated Data Contracts across multiple environments.
@@ -38,7 +58,7 @@ async def get_discover_multi_environment(
     environments = settings.api.environments
 
     if not environments:
-        return []
+        return _etag_response([], request)
 
     async def fetch_env(env_name: str, url: str) -> dict:
         params = {}
@@ -66,4 +86,4 @@ async def get_discover_multi_environment(
     tasks = [fetch_env(env, url) for env, url in environments.items()]
     results = await asyncio.gather(*tasks)
 
-    return results
+    return _etag_response(results, request)

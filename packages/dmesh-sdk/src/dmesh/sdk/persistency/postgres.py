@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
@@ -19,16 +20,34 @@ class DMeshJSONEncoder(json.JSONEncoder):
         return super().default(obj)
 
 
+def validate_schema_name(schema_name: str) -> str:
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", schema_name):
+        raise ValueError(f"Invalid PostgreSQL schema name: {schema_name!r}")
+    return schema_name
+
+
 class PostgresSchema:
     # Load schema definition dynamically from unified SQL resource file
     CREATE_TABLES = (Path(__file__).parent / "init.sql").read_text(encoding="utf-8")
 
+    @classmethod
+    def create_tables_sql(cls, schema_name: str = "dmesh") -> str:
+        validate_schema_name(schema_name)
+        if schema_name == "dmesh":
+            return cls.CREATE_TABLES
+        sql = re.sub(
+            r"ALTER ROLE CURRENT_USER SET search_path[^;]*;\s*",
+            "",
+            cls.CREATE_TABLES,
+        )
+        return re.sub(r"\bdmesh\b", schema_name, sql)
+
 
 # --- SQL Queries ---
 class DPQueries:
-    GET = "SELECT id, specification, created_at, updated_at FROM dmesh.data_products WHERE id = %s"
+    GET = "SELECT id, specification, created_at, updated_at FROM {schema}.data_products WHERE id = %s"
     SAVE = """
-        INSERT INTO dmesh.data_products (id, specification)
+        INSERT INTO {schema}.data_products (id, specification)
         VALUES (%s, %s)
         ON CONFLICT (id) DO UPDATE SET
             specification = EXCLUDED.specification,
@@ -36,23 +55,23 @@ class DPQueries:
         RETURNING created_at, updated_at
     """
     LIST_BASE = (
-        "SELECT id, specification, created_at, updated_at FROM dmesh.data_products"
+        "SELECT id, specification, created_at, updated_at FROM {schema}.data_products"
     )
-    DELETE = "DELETE FROM dmesh.data_products WHERE id = %s RETURNING id"
+    DELETE = "DELETE FROM {schema}.data_products WHERE id = %s RETURNING id"
 
 
 class DCQueries:
-    GET = "SELECT id, data_product_id, specification, created_at, updated_at FROM dmesh.data_contracts WHERE id = %s"
+    GET = "SELECT id, data_product_id, specification, created_at, updated_at FROM {schema}.data_contracts WHERE id = %s"
     SAVE = """
-        INSERT INTO dmesh.data_contracts (id, data_product_id, specification)
+        INSERT INTO {schema}.data_contracts (id, data_product_id, specification)
         VALUES (%s, %s, %s)
         ON CONFLICT (id) DO UPDATE SET
             specification = EXCLUDED.specification,
             updated_at = NOW()
         RETURNING created_at, updated_at
     """
-    LIST_BASE = "SELECT id, data_product_id, specification, created_at, updated_at FROM dmesh.data_contracts"
-    DELETE = "DELETE FROM dmesh.data_contracts WHERE id = %s RETURNING id"
+    LIST_BASE = "SELECT id, data_product_id, specification, created_at, updated_at FROM {schema}.data_contracts"
+    DELETE = "DELETE FROM {schema}.data_contracts WHERE id = %s RETURNING id"
 
 
 # --- Mapping Mixins ---
@@ -79,14 +98,15 @@ class DCMapping:
 
 # --- ASYNC Granular Repositories ---
 class PostgresDataProductRepository(DataProductRepository, DPMapping):
-    def __init__(self, pool):
+    def __init__(self, pool, schema_name: str = "dmesh"):
         self.pool = pool
+        self.schema_name = validate_schema_name(schema_name)
 
     async def get(self, id: UUID) -> Optional[DataProduct]:
         logger.debug(f"get dp {id}")
         async with self.pool.connection() as conn:
             async with conn.cursor(row_factory=dict_row) as cur:
-                await cur.execute(DPQueries.GET, (id,))
+                await cur.execute(DPQueries.GET.format(schema=self.schema_name), (id,))
                 row = await cur.fetchone()
                 return self._row_to_dp(row) if row else None
 
@@ -95,7 +115,7 @@ class PostgresDataProductRepository(DataProductRepository, DPMapping):
         async with self.pool.connection() as conn:
             async with conn.cursor(row_factory=dict_row) as cur:
                 await cur.execute(
-                    DPQueries.SAVE,
+                    DPQueries.SAVE.format(schema=self.schema_name),
                     (
                         product.id,
                         json.dumps(product.specification, cls=DMeshJSONEncoder),
@@ -120,7 +140,10 @@ class PostgresDataProductRepository(DataProductRepository, DPMapping):
                     filters.append("dp_name = %s")
                     params.append(name)
                 where = f"WHERE {' AND '.join(filters)}" if filters else ""
-                await cur.execute(f"{DPQueries.LIST_BASE} {where}", params)
+                await cur.execute(
+                    f"{DPQueries.LIST_BASE.format(schema=self.schema_name)} {where}",
+                    params,
+                )
                 rows = await cur.fetchall()
                 return [self._row_to_dp(row) for row in rows]
 
@@ -128,7 +151,9 @@ class PostgresDataProductRepository(DataProductRepository, DPMapping):
         logger.debug(f"delete dp {id}")
         async with self.pool.connection() as conn:
             async with conn.cursor() as cur:
-                await cur.execute(DPQueries.DELETE, (id,))
+                await cur.execute(
+                    DPQueries.DELETE.format(schema=self.schema_name), (id,)
+                )
                 row = await cur.fetchone()
                 return row is not None
 
@@ -136,18 +161,19 @@ class PostgresDataProductRepository(DataProductRepository, DPMapping):
         logger.debug("truncate dp")
         async with self.pool.connection() as conn:
             async with conn.cursor() as cur:
-                await cur.execute("TRUNCATE dmesh.data_products CASCADE")
+                await cur.execute(f"TRUNCATE {self.schema_name}.data_products CASCADE")
 
 
 class PostgresDataContractRepository(DataContractRepository, DCMapping):
-    def __init__(self, pool):
+    def __init__(self, pool, schema_name: str = "dmesh"):
         self.pool = pool
+        self.schema_name = validate_schema_name(schema_name)
 
     async def get(self, id: UUID) -> Optional[DataContract]:
         logger.debug(f"get dc {id}")
         async with self.pool.connection() as conn:
             async with conn.cursor(row_factory=dict_row) as cur:
-                await cur.execute(DCQueries.GET, (id,))
+                await cur.execute(DCQueries.GET.format(schema=self.schema_name), (id,))
                 row = await cur.fetchone()
                 return self._row_to_dc(row) if row else None
 
@@ -156,7 +182,7 @@ class PostgresDataContractRepository(DataContractRepository, DCMapping):
         async with self.pool.connection() as conn:
             async with conn.cursor(row_factory=dict_row) as cur:
                 await cur.execute(
-                    DCQueries.SAVE,
+                    DCQueries.SAVE.format(schema=self.schema_name),
                     (
                         contract.id,
                         contract.data_product_id,
@@ -172,7 +198,7 @@ class PostgresDataContractRepository(DataContractRepository, DCMapping):
         logger.debug(f"list dc dp_id={dp_id}")
         async with self.pool.connection() as conn:
             async with conn.cursor(row_factory=dict_row) as cur:
-                query, params = DCQueries.LIST_BASE, []
+                query, params = DCQueries.LIST_BASE.format(schema=self.schema_name), []
                 if dp_id:
                     query += " WHERE data_product_id = %s"
                     params.append(dp_id)
@@ -184,7 +210,9 @@ class PostgresDataContractRepository(DataContractRepository, DCMapping):
         logger.debug(f"delete {id}")
         async with self.pool.connection() as conn:
             async with conn.cursor() as cur:
-                await cur.execute(DCQueries.DELETE, (id,))
+                await cur.execute(
+                    DCQueries.DELETE.format(schema=self.schema_name), (id,)
+                )
                 row = await cur.fetchone()
                 return row is not None
 
@@ -192,4 +220,4 @@ class PostgresDataContractRepository(DataContractRepository, DCMapping):
         logger.debug("truncate dc")
         async with self.pool.connection() as conn:
             async with conn.cursor() as cur:
-                await cur.execute("TRUNCATE dmesh.data_contracts CASCADE")
+                await cur.execute(f"TRUNCATE {self.schema_name}.data_contracts CASCADE")

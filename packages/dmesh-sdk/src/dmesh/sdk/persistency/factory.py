@@ -45,15 +45,20 @@ class FilesystemRepositoryFactory:
 
 
 class PostgresRepositoryFactory:
-    def __init__(self, pool):
+    def __init__(self, pool, schema_name: str = "dmesh"):
         from dmesh.sdk.persistency.postgres import (
             PostgresDataContractRepository,
             PostgresDataProductRepository,
         )
 
         self.pool = pool
-        self._dp_repo = PostgresDataProductRepository(self.pool)
-        self._dc_repo = PostgresDataContractRepository(self.pool)
+        self.schema_name = schema_name
+        self._dp_repo = PostgresDataProductRepository(
+            self.pool, schema_name=schema_name
+        )
+        self._dc_repo = PostgresDataContractRepository(
+            self.pool, schema_name=schema_name
+        )
 
     @property
     def is_open(self) -> bool:
@@ -72,7 +77,9 @@ class PostgresRepositoryFactory:
             await self.pool.open()
             async with self.pool.connection() as conn:
                 async with conn.cursor() as cur:
-                    await cur.execute(PostgresSchema.CREATE_TABLES)
+                    await cur.execute(
+                        PostgresSchema.create_tables_sql(self.schema_name)
+                    )
         except Exception:
             raise
 
@@ -135,6 +142,7 @@ class RepositoryFactory:
             pg_user=settings.db.user,
             pg_password=settings.db.password,
             pg_db=settings.db.name,
+            pg_schema=getattr(settings.db, "schema_name", "dmesh"),
         )
 
     def create(
@@ -145,6 +153,7 @@ class RepositoryFactory:
         pg_user: Optional[str] = None,
         pg_password: Optional[str] = None,
         pg_db: Optional[str] = None,
+        pg_schema: str = "dmesh",
     ) -> RepositoryFactoryProtocol:
         logger.info(f"Using {db_type} persistency")
         if db_type == "memory":
@@ -155,15 +164,17 @@ class RepositoryFactory:
             if not all([pg_host, pg_user, pg_password, pg_db]):
                 raise ValueError("Postgres connection parameters required")
             import psycopg_pool
+            from dmesh.sdk.persistency.postgres import validate_schema_name
 
+            validate_schema_name(pg_schema)
             conn_str = (
                 f"host={pg_host} port={pg_port or 5432} user={pg_user} "
                 f"password={pg_password} dbname={pg_db} "
-                "connect_timeout=10 options=-csearch_path=dmesh,public"
+                f"connect_timeout=10 options=-csearch_path={pg_schema},public"
             )
             pool = psycopg_pool.AsyncConnectionPool(
                 conninfo=conn_str, min_size=1, max_size=20, open=False
             )
-            return PostgresRepositoryFactory(pool)
+            return PostgresRepositoryFactory(pool, schema_name=pg_schema)
         else:
             raise ValueError(f"Unsupported db_type: {db_type}")

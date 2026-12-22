@@ -62,8 +62,12 @@ def get_config() -> None:
         _console.print(f"{idx}. {key} = {_format_value(value)}")
 
 
-def push_config_to_api(settings: Any = None) -> bool:
+def push_config_to_api(
+    settings: Any = None, retries: int = 1, delay: float = 0.5
+) -> bool:
     """Push active API and SDK config to the running Docker API server."""
+    import time
+
     if settings is None:
         settings = get_settings()
     if getattr(settings.sdk, "topology", "") != "docker-postgres":
@@ -75,11 +79,16 @@ def push_config_to_api(settings: Any = None) -> bool:
         "api": {"environments": dict(getattr(settings.api, "environments", {}))},
         "sdk": settings.sdk.model_dump(),
     }
-    try:
-        resp = httpx.post(url, json=payload, timeout=5.0)
-        return resp.status_code == 200
-    except Exception:
-        return False
+    for attempt in range(retries):
+        try:
+            resp = httpx.post(url, json=payload, timeout=5.0)
+            if resp.status_code == 200:
+                return True
+        except Exception:
+            pass
+        if attempt < retries - 1:
+            time.sleep(delay)
+    return False
 
 
 @app.command("set")
