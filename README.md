@@ -69,6 +69,7 @@ DMESH_DB__PORT=5432
 DMESH_DB__USER=postgres
 DMESH_DB__PASSWORD=postgres
 DMESH_DB__NAME=postgres
+DMESH_DB__SCHEMA_NAME=dmesh
 ```
 
 Run the code shown below as follows:
@@ -396,6 +397,7 @@ print(f"Connecting to {settings.db.host}:{settings.db.port}")
 | `user` | `DMESH_DB__USER` | `"postgres"` | PostgreSQL user |
 | `password` | `DMESH_DB__PASSWORD` | `"postgres"` | PostgreSQL password |
 | `name` | `DMESH_DB__NAME` | `"postgres"` | PostgreSQL database name |
+| `schema_name` | `DMESH_DB__SCHEMA_NAME` | `"dmesh"` | PostgreSQL schema name for dmesh tables |
 | **API (`api`)** | | | |
 | `host` | `DMESH_API__HOST` | `"0.0.0.0"` | API server host |
 | `port` | `DMESH_API__PORT` | `8000` | API server port |
